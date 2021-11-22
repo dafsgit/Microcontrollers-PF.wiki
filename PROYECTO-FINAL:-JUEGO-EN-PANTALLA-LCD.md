@@ -99,7 +99,7 @@ El esquemático del circuito se ve así:
 ...
 
 
-El funcionamiento del circuito se puede ver al dar clic [AQUÍ](https://youtu.be/E5y4aohkGJI). En el vídeo se puede ver que el tiempo de la implementación física es 3 veces mayor a la implementación en Proteus, esto es porque la frecuencia de operación en el simulador es mayor a la frecuencia del PIC18F4550 en el que se implementó físicamente. Sin embargo, el objetivo del proyecto se logró de cualquier forma, incrementando la dificultad conforme el tiempo pasaba.
+El funcionamiento del circuito se puede ver al dar clic [AQUÍ](https://youtu.be/E5y4aohkGJI). En el vídeo se puede ver que el tiempo de la implementación física es 3 veces mayor a la implementación en Proteus (que se puede ver [AQUÍ](https://youtu.be/vETcm64sxcc)), esto es porque la frecuencia de operación en el simulador es mayor a la frecuencia del PIC18F4550 en el que se implementó físicamente. Sin embargo, el objetivo del proyecto se logró de cualquier forma, incrementando la dificultad conforme el tiempo pasaba.
 
 También se puede apreciar cómo cambia la frecuencia de la señal dependiendo de la nota de la canción que esté sonando en ese momento. Se amplificó un poco el audio con ayuda de un cartoncito, ya que el buzzer suena muy bajo. Encontramos que sin ponerle una resistencia en serie, el circuito no funciona. Sin embargo, si le colocamos una resistencia muy grande (10k ohms), el buzzer suena muy poquito. Para que se alcanzara a distinguir el cambio de nota, utilizamos una resistencia de 220 ohms. En el resto del video, se aprecia el curso del juego y el puntaje que el jugador va obteniendo. Al final se muestra el puntaje total que se obtuvo.
 
