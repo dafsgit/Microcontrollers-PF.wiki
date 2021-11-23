@@ -35,6 +35,10 @@ Es un temporizador/contador ascendente de 8 bits con una amplia gama de aplicaci
 
  4) LCD 16x2: Un LCD (Liquid Crystal Display), pantalla de cristal líquido, es una herramientas utilizada para desplegar información sobre una pantalla a través caracteres formados por pixeles. El tipo de LCD 16x2 utilizado permite desplegar 16 caracteres en cada una de las 2 filas que contiene el display.
 
+ 5) Resistencias: componente eléctrico utilizado para reducir la cantidad de corriente que pasa a través de un conductor.
+
+ 6) Bocina: dispositivo capaz de transformar la energía eléctrica en energía acústica.
+
 # **Descripción**
 El propósito de este proyecto es realizar un juego en una pantalla LCD 16x2, donde se controla un avatar y la música usando timers e interrupciones. Se utilizó un potenciómetro para regular la posición del avatar. Por este motivo, el pin RA0 del PIC18F4550 se asignó como entrada y el pin RD7 como salida, pues por ahí se conectará la bocina o buzzer. Para delimitar los periodos de cada nota se utilizó Timer 0 y para contar los segundos, se utilizó el Timer 2 del microcontrolador. Se utilizó el ADC para convertir el voltaje analógico que entrega el potenciómetro a un número del 0 a 1023, gracias a esta conversión, se puede determinar si el avatar aparece en la fila de arriba o en la de abajo del LCD. El convertidor analógico-digital tiene asociada una interrupción para cuando termina una conversión, por lo que el programa se basó en ello para desencadenar las acciones siguientes.
 
@@ -371,4 +375,10 @@ El funcionamiento del circuito se puede ver al dar clic [AQUÍ](https://youtu.be
 También se puede apreciar cómo cambia la frecuencia de la señal dependiendo de la nota de la canción que esté sonando en ese momento. Se amplificó un poco el audio con ayuda de un cartoncito, ya que el buzzer suena muy bajo. Encontramos que sin ponerle una resistencia en serie, el circuito no funciona. Sin embargo, si le colocamos una resistencia muy grande (10k ohms), el buzzer suena muy poquito. Para que se alcanzara a distinguir el cambio de nota, utilizamos una resistencia de 220 ohms. En el resto del video, se aprecia el curso del juego y el puntaje que el jugador va obteniendo. Al final se muestra el puntaje total que se obtuvo.
 
 # **Conclusiones**
-...
+Esta última práctica fue una gran manera de cerrar la materia, puso a prueba una gran cantidad de conceptos que se practicaron a lo largo del semestre. Ha sido sin duda la práctica más larga y compleja de todas las hechas.
+
+Al simularse en Proteus el código funciona tal cual se planeó, por otro lado, durante la implementación física sin duda funciona, pero curiosamente el tiempo de duración del juego se triplica; siendo así que se triplican los niveles (las velocidades) de dificultad.
+
+Es un juego sencillo cuya programación y construcción fueron tan entretenidas como el juego mismo.
+
+¡Gracias por todo, profesor!
