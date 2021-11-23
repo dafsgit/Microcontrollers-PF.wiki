@@ -96,7 +96,7 @@ Para armar el circuito completo se utilizó el PIC18F4550, un potenciómetro, un
 
 El esquemático del circuito se ve así:
 
-...
+![](https://github.com/dafsgit/Microcontrollers-PF/blob/main/images/circuito.png)
 
 
 El funcionamiento del circuito se puede ver al dar clic [AQUÍ](https://youtu.be/E5y4aohkGJI). En el vídeo se puede ver que el tiempo de la implementación física es 3 veces mayor a la implementación en Proteus (que se puede ver [AQUÍ](https://youtu.be/vETcm64sxcc)), esto es porque la frecuencia de operación en el simulador es mayor a la frecuencia del PIC18F4550 en el que se implementó físicamente. Sin embargo, el objetivo del proyecto se logró de cualquier forma, incrementando la dificultad conforme el tiempo pasaba.
