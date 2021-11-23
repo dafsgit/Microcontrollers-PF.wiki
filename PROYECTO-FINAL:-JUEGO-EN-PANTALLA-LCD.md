@@ -1,7 +1,13 @@
 # **Resumen**
-...
+En esta última entrega correspondiente al proyecto final integramos todos los conocimientos puestos en práctica durante el curso para implementar un videojuego basado en microcontrolador, el cual podría ser visto a través de un display LCD y manipulado a través de un potenciómetro.
 
-Fue utilizado el software MPLAB X IDE para programar este sistema escrito en lenguaje C. Posteriormente se comprobó el funcionamiento en el software de simulación Proteus para finalmente implementarlo de manera física.
+El videojuego que se implementó consistía en un personaje el cual tendría que evitar chocar con los obstáculos que iban avanzando a lo largo del lcd, esto lo lograba a través de un potenciómetro, que partiendo de cierto voltaje proporcionado, se definía si el carácter debía presentarse arriba o abajo, con la finalidad que en el mismo instante de tiempo no se encontrara en la misma posición a un obstáculo. 
+
+Continuando con objetivos de trabajar con tiempos específicos, conforme pasaba el tiempo, el videojuego aumentaba su complejidad barriendo los obstáculos de forma más rápida a la vez que era acompañado por una canción la cual también incrementaba su velocidad con el mismo factor multiplicativo del juego. 
+
+En la esquina del display se mostraba los puntos acumulados obtenidos por avanzar en el juego, conforme la complejidad aumentaba los puntos obtenidos por obstáculo también eran mayores.
+
+Fue utilizado el software MPLAB X IDE para programar este sistema escrito en lenguaje C. Posteriormente se comprobó el funcionamiento en el software de simulación Proteus para finalmente implementarlo de manera física y comprobar su correcto funcionamiento en el laboratorio.
 
 
 # **Conceptos básicos**
@@ -13,6 +19,9 @@ El conversor analógico-digital es una parte del microcontrolador que permite co
 
 ### _Interrupciones_
 Eventos que hacen que el microcontrolador PIC deje de realizar la tarea actual y pase a efectuar otra actividad.  Las interrupciones permiten que un solo microcontrolador ejecute varias tareas (no exactamente al mismo tiempo) dependiendo del evento que desencadene la interrupción.
+
+### _Transductores electroacústicos_
+Es un dispositivo que transforma la energía eléctrica en acústica, o al revés. Estos son conocidos por todos en 2 tipos, micrófonos y altavoces. Un tipo de altavoz es un buzzer (zumbador), el cuál al suministrar determinado voltaje produce un sonido a partir de un zumbido continuo o intermitente de un mismo tono.
 
 # **Materiales**
  1) Protoboard: tablero con orificios conectados eléctricamente entre sí en el interior, sirve para el armado de circuitos debido a que se pueden conectar componentes eléctricos y cables.
