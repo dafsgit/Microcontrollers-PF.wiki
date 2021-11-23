@@ -24,10 +24,10 @@ Eventos que hacen que el microcontrolador PIC deje de realizar la tarea actual y
  4) LCD 16x2: Un LCD (Liquid Crystal Display), pantalla de cristal líquido, es una herramientas utilizada para desplegar información sobre una pantalla a través caracteres formados por pixeles. El tipo de LCD 16x2 utilizado permite desplegar 16 caracteres en cada una de las 2 filas que contiene el display.
 
 # **Descripción**
-...
+El propósito de este proyecto es realizar un juego en una pantalla LCD 16x2, donde se controla un avatar y la música usando timers e interrupciones. Se utilizó un potenciómetro para regular la posición del avatar. Por este motivo, el pin RA0 del PIC18F4550 se asignó como entrada y el pin RD7 como salida, pues por ahí se conectará la bocina o buzzer. Para delimitar los periodos de cada nota se utilizó Timer 0 y para contar los segundos, se utilizó el Timer 2 del microcontrolador. Se utilizó el ADC para convertir el voltaje analógico que entrega el potenciómetro a un número del 0 a 1023, gracias a esta conversión, se puede determinar si el avatar aparece en la fila de arriba o en la de abajo del LCD. El convertidor analógico-digital tiene asociada una interrupción para cuando termina una conversión, por lo que el programa se basó en ello para desencadenar las acciones siguientes.
 
 ### _¿Cómo lo hace?_
-Lo primero es configurar la interrupción del ADC: limpiar la Interrupt Flag y encender su Interrupt Enable. También hay que configurar el modo de trabajo del PWM y el pin por donde saldrá, que elegimos como RC1. De todo esto se encarga la siguiente función, que a su vez contiene la inicialización de todos los componentes necesarios. También se mostrará el valor de la conversión del ADC en un LCD 16x2.
+Lo primero es configurar la interrupción del ADC: limpiar la Interrupt Flag y encender su Interrupt Enable. De todo esto se encarga la siguiente función, que a su vez contiene la inicialización de todos los componentes necesarios.
 ```
 void SYSTEM_Initialize(void){
     INTERRUPT_Initialize();
@@ -35,57 +35,312 @@ void SYSTEM_Initialize(void){
     OSCILLATOR_Initialize();
     XLCD_Initialize();
     ADC_Initialize();
-    PWM2_Initialize();
+    TMR0_Initialize();
     TMR2_Initialize();
 }
 ```
-Se debe encender el Global Interrupt Enable y hay que hacer lo mismo con el Peripheral Interrupt Enable, pues el Timer 2 y el ADC son considerados como periféricos. La configuración del PWM mencionada anteriormente se encarga de limpiar la Interrupt Flag del timer y encender su Enable individual, así como indicar el nivel de prescaler (1:4) y postscaler (1:1) que se estará utilizando.
+Se debe encender el Global Interrupt Enable y hay que hacer lo mismo con el Peripheral Interrupt Enable, pues el Timer 2 y el ADC son considerados como periféricos.
 ```
 INTCONbits.GIE = 1;
 INTCONbits.PEIE = 1;	
 ```
-Con ayuda de algunas funciones ya hechas para el LCD, se indica en el primer renglón que lo que se imprimirá será el valor de conversión de voltaje del ADC.
+La función para inicializar cada timer se encarga de limpiar la Interrupt Flag del timer en cuestión y encender su Enable individual, así como indicar el nivel de prescaler y postscaler que se estará utilizando. Ambos timers cuentan ciclos de instrucciones.
+
+El Timer 0 se ocupa de delimitar la frecuencia de cada nota, por lo que su ISR (rutina de interrupción) no hace más que identificar qué nota está indicada y manda a llamar otra función que asigna valores a dos variables: `f` es el entero que supone la frecuencia de la nota y `init` es el valor inicial con el que el timer debe empezar a contar hasta desbordarse en 65535, ya que el prescaler está desactivado. Después hay una estructura `if` que determina si la nota es un silencio; si no lo es, identifica el valor anterior de la salida, para ponerse al contrario. Acto seguido, se escribe el valor inicial del timer, se enciende el timer y se espera a que se desborde. Si es un silencio, se utilizan los valores iniciales de la letra DO, pero en ningún momento se pone en ALTO la salida, dejando que pase un segundo completo en BAJO. Para relacionar la música con la animación, cada que toca cambiar de nota, se enciende una bandera para desplazar el LCD, que se leerá en el main.
+```
+void TMR0_ISR(void)
+{
+    // add your TMR0 interrupt custom code
+    T0CONbits.TMR0ON = 0;
+    INTCONbits.TMR0IF = 0;
+    if(i<ciclos){
+        if(f!=0){
+            if(PORTDbits.RD7 == 0){
+                PORTDbits.RD7 = 1;
+            }else if(PORTDbits.RD7 == 1){
+                PORTDbits.RD7 = 0;
+            }
+        }
+        else{
+            PORTDbits.RD7 = 0;
+        }
+        TMR0_WriteTimer(init);
+        i++;
+    }else{
+        PORTDbits.RD7 = 0;
+        i = 0;
+        if(currentNote<sizeNotas){
+            parseNote(notas[currentNote]);
+            currentNote++;
+        }else{
+            currentNote = 0;
+        }
+        // Shift LCD
+        LCD_Flag = 1;
+    }  
+    T0CONbits.TMR0ON = 1;
+}
+```
+Ya que el juego debe volverse más rápido cada 15 segundos, la ISR del Timer 2 se programó para ejecutarse cada cierto tiempo, pero debido a la frecuencia del PIC, tenemos que implementar un preescaler mayor a las opciones que hay para el timer. Lo implementamos contando ciclos para juntar 1 segundo con la variable `j`. Cuando se completan esos ciclos, es 1 segundo, la función pregunta en qué segundo va el juego (que debe durar 90 segundos) y de acuerdo a ello, asigna el valor del factor multiplicativo para los puntos `v` y para la música `vi`, que es inverso. Si se pasa del tiempo que debe durar el juego, se detienen los 2 timers, se deshabilita el interrupt del ADC y se levanta una bandera para indicar que el juego ha terminado, que se leerá en el main. Esta función también suma los puntos dependiendo del factor multiplicativo, pues cada segundo que pasa sube el puntaje del jugador.
+```
+void TMR2_ISR(void){
+    PIR1bits.TMR2IF = 0;
+    if (j<ciclos1s){
+        j++;
+    }else{
+        if(segundos < 15){
+            v = 1;
+            vi = 12;
+        }else if(segundos < 30){
+            v = 2;
+            vi = 10;
+        }else if(segundos < 45){
+            v = 3;
+            vi = 8;
+        }else if(segundos < 60){
+            v = 4;
+            vi = 4;
+        }else if(segundos < 75){
+            v = 5;
+            vi = 2;
+        }else if(segundos < 90){
+            v = 6;
+            vi = 1;
+        }else{
+            //para el juego
+            v = 0;
+            TMR0_StopTimer();
+            TMR2_StopTimer();
+            PIE1bits.ADIE = 0;
+            LCD_Flag = 0;
+            ADC_Flag = 0;
+            GAME_OVER = 1;
+        }
+        j = 0;
+        segundos++;
+        points += v;
+    }
+}
+```
+
+Ya en la función `main`, con ayuda de algunas funciones ya hechas para el LCD, se crean los nuevos caracteres para el jugador y una especie de arañita para el enemigo que hay que evitar en el juego. También se definen variables para que sea más fácil llamar estos nuevos caracteres, así como los valores "actuales" de la columna que controla el jugador.
+```
+    while(BusyXLCD());
+    SetCGRamAddr(0x40);
+    while(BusyXLCD());
+    // Navecita
+    WriteDataXLCD(0x10);
+    WriteDataXLCD(0x1E);
+    WriteDataXLCD(0x18);
+    WriteDataXLCD(0x1F);
+    WriteDataXLCD(0x18);
+    WriteDataXLCD(0x1E);
+    WriteDataXLCD(0x10);
+    WriteDataXLCD(0x00);
+    // Enemigo
+    WriteDataXLCD(0x11);
+    WriteDataXLCD(0x0A);
+    WriteDataXLCD(0x0E);
+    WriteDataXLCD(0x1F);
+    WriteDataXLCD(0x0E);
+    WriteDataXLCD(0x0A);
+    WriteDataXLCD(0x11);
+
+    nave = 0x00;
+    enemigo = 0x01;
+    
+    act_row1 = ' ';
+    act_row2 = nave;
+```
+Para colocar enemigos en las filas, se definieron arreglos con locaciones de memoria específicas para la DDRAM del LCD. Con una estructura `for` se llenan esas locaciones con enemigos.
+```
+unsigned char top_row[6] = {2, 11, 20, 29, 38, 39};
+unsigned char bottom_row[4] = {7, 16, 25, 34};
+
+    //the obstacles are shown, top row
+    for(unsigned char i=0; i < 6; i++)
+    {
+        while(BusyXLCD());
+        SetDDRamAddr(top_row[i]);
+        
+        while(BusyXLCD());
+        WriteDataXLCD(enemigo);
+    }
+
+    //bottom row
+    for(unsigned char i=0; i < 4; i++)
+    {
+        while(BusyXLCD());
+        SetDDRamAddr(64+bottom_row[i]);
+        
+        while(BusyXLCD());
+        WriteDataXLCD(enemigo);
+    }
+```
+Para evitar parpadeos extraños en el display, apagamos el cursor y el blink. Lo siguiente es inicializar en `BAJO` la señal de la música y encender ambos timers para que comiencen a contar el tiempo y llevar el ritmo del juego.
 ```
 while(BusyXLCD());
-putrsXLCD("**ADC Value**");
+    WriteCmdXLCD(CURSOR_OFF & BLINK_OFF);
+    
+    PORTDbits.RD7 = 0;
+    TMR0_StartTimer();
+    TMR2_StartTimer();
 ```
-Se inicializa el valor del duty cycle de la señal en un valor intermedio para iniciar la emisión de voltaje y que el LED funcione. También se configura el valor máximo al que el timer 2 va a contar en el registro `PR2`, esto para definir la frecuencia de la señal PWM. Se inicia la primera conversión del ADC con una función ya definida que recibe el número del canal por el que se manda el valor analógico a convertir; ya que el potenciómetro estará conectado a RA0, el número de canal enviado es 0 porque este canal está multiplexado con este pin.
+Se inicia la primera conversión del ADC con una función ya definida que recibe el número del canal por el que se manda el valor analógico a convertir; ya que el potenciómetro para controlar a la nave estará conectado a RA0, el número de canal enviado es 0 porque este canal está multiplexado con este pin.
 ```
-PWM2_LoadDutyValue(100);
-PR2 = 49;
-ADC_StartConversion(0);
+    ADC_StartConversion(0);
 ```
-El ADC está programado como interrupción; cuando termine una conversión, su Interrupt Flag se pondrá en ALTO y desencadenará la rutina de interrupción.
+El ADC está programado como interrupción; cuando termine una conversión, su Interrupt Flag se pondrá en ALTO y desencadenará la rutina de interrupción en el main.
 ```
 void ADC_ISR(void){
     ADC_Value = ADC_GetConversionResult();
-    
-    //set user's flag to continue processing in while loop
     ADC_Flag = 1; 
     
 }
 ```
-Esta función indica que la variable `ADC_Value` toma como valor el resultado de la conversión e indica por otra bandera al ciclo infinito del main que imprima el valor actualizado del ADC. Esto se realiza limpiando primero la bandera, construyendo un buffer con el valor actual, situando el cursor del LCD en la segunda fila e imprimiendo el buffer con ayuda de las funciones de la librería. Después, se calcula el nuevo valor del duty cycle de la señal PWM con una fórmula y se carga con ayuda de otra función. Al terminar este procedimiento, se inicia una nueva conversión para actualizar continuamente los valores.
+Esta función indica que la variable `ADC_Value` toma como valor el resultado de la conversión e indica por otra bandera al ciclo infinito del main que considere este valor actualizado. Volviendo al main, en el ciclo infinito hay tres condicionales, la primera es: si la ISR del Timer 0 ya indicó que es momento de desplazar el display, entra a una estructura `if` que lo primero que hace es ejecutar esa instrucción, después asigna a la columna de la memoria que ya no se muestra en el display sus valores anteriores (con ayuda de variables temporales), así como el valor a la locación antes del puntaje que se muestra en la esquina superior derecha. Lo siguiente es incrementar el índice que indica la columna DENTRO del display y guardar los valores de esa columna, pues ahí se va a colocar la columna del jugador. Ya que se tienen esos valores, se evalúa si la nave chocó con algún enemigo, y en caso afirmativo, resta puntos dependiendo del factor multiplicativo.
 ```
-while (1)
-    {
-        if(ADC_Flag == 1)
-        {
-            ADC_Flag = 0;
-            sprintf(ADC_Buffer, "%d    ", ADC_Value);
-            //
+while (1){
+        if(LCD_Flag == 1){
+            LCD_Flag = 0;
+            
+            // Shift LCD to the left
             while(BusyXLCD());
-            SetDDRamAddr(0x40);
-            //
+            WriteCmdXLCD(0b00011000);
+            // Assign what was previously there
+            while(BusyXLCD());
+            SetDDRamAddr(LCDi);
+            while(BusyXLCD());
+            WriteDataXLCD(temp_row1);
+            while(BusyXLCD());
+            SetDDRamAddr(LCDi+0x40);
+            while(BusyXLCD());
+            WriteDataXLCD(temp_row2);
+            if(LCDi < 24){//*************
+                while(BusyXLCD());
+                SetDDRamAddr(LCDi+13);
+                while(BusyXLCD());
+                WriteDataXLCD(temp_points);
+            }//*************
+            // Increment the index
+            if(LCDi < 39){
+                LCDi++;
+            }else{
+                LCDi = 0;
+            }
+            // Keep the characters of the next column
+            while(BusyXLCD());
+            SetDDRamAddr(LCDi);
+            while(BusyXLCD());
+            temp_row1 = ReadDataXLCD();
+            while(BusyXLCD());
+            SetDDRamAddr(LCDi+0x40);
+            while(BusyXLCD());
+            temp_row2 = ReadDataXLCD();
+            if(LCDi < 21){//*************
+                while(BusyXLCD());
+                SetDDRamAddr(LCDi+16);
+                while(BusyXLCD());
+                temp_points = ReadDataXLCD();
+            }else{
+                while(BusyXLCD());
+                SetDDRamAddr(0x00);
+                while(BusyXLCD());
+                temp_points = ReadDataXLCD();
+            }//*************
+            // Negative points
+            if(act_row1 == nave){
+                if(temp_row1 == enemigo){
+                    points -= v;
+                }
+            }else{
+                act_row1 = temp_row1;
+            }
+            
+            if(act_row2 == nave){
+                if(temp_row2 == enemigo){
+                    points -= v;
+                }
+            }else{
+                act_row2 = temp_row2;
+            }
+            
+        }
+```
+El otro condicional del loop infinito en la función main verifica si hay un valor de ADC actualizado, en ese caso entra a una estructura `if` que identifica si es mayor o menor que la mitad del rango. Si es mayor, la nave se coloca en la primera fila del display, si es menor se coloca en la segunda. Aquí también se verifica si chocó con algún enemigo y resta puntos si fue así. Después se coloca el jugador en su nueva posición si esta cambió y coloca el puntaje actual en la esquina superior derecha del display. Luego de todo esto, da la instrucción de realizar una nueva conversión.
+```
+        if(ADC_Flag == 1){   
+            ADC_Flag = 0;
+            
+            if(ADC_Value>512){
+                if(act_row1 != nave){
+                    // Negative points
+                    if(act_row1 == enemigo){
+                        points -= v;
+                    }
+                    act_row1 = nave;
+                    act_row2 = temp_row2;
+                }
+            }else{
+                if(act_row2 != nave){
+                    // Negative points
+                    if(act_row2 == enemigo){
+                        points -= v;
+                    }
+                    act_row2 = nave;
+                    act_row1 = temp_row1;
+                }
+            }
+            
+            // Put player in the next column
+            while(BusyXLCD());
+            SetDDRamAddr(LCDi);
+            while(BusyXLCD());
+            WriteDataXLCD(act_row1);
+            while(BusyXLCD());
+            SetDDRamAddr(LCDi+0x40);
+            while(BusyXLCD());
+            WriteDataXLCD(act_row2);
+            
+            // Put points in the next column
+            if(LCDi < 24){//*************
+                while(BusyXLCD());
+                SetDDRamAddr(LCDi+13);
+            }else{
+                while(BusyXLCD());
+                SetDDRamAddr(37);
+            }
+            sprintf(ADC_Buffer, "%03d", points);
+            while(BusyXLCD());
+            putsXLCD((unsigned char *) ADC_Buffer); //*************
+            
+            //start new conversion
+            ADC_StartConversion(0);
+        }
+```
+La última condición en el main se cumple si la ISR del Timer 2 indica que terminó el juego. En este caso, el LCD imprime el mensaje `"** GAME  OVER **"` en la primera columna, el caracter de la navecita al inicio de la segunda fila, el enemigo al final y en el centro imprime el puntaje alcanzado por el jugador.
+```
+            if(GAME_OVER == 1){   
+            GAME_OVER = 0;
+            
+            //prints a message
+            while(BusyXLCD());
+            SetDDRamAddr(LCDi);
+            while(BusyXLCD());
+            putrsXLCD("** GAME  OVER **");
+            
+            while(BusyXLCD());
+            SetDDRamAddr(LCDi+0x40);
+            while(BusyXLCD());
+            WriteDataXLCD(nave);
+            
+            sprintf(ADC_Buffer, "     %04d     ", points);
             while(BusyXLCD());
             putsXLCD((unsigned char *) ADC_Buffer);
             
-            duty = (int)(20+(ADC_Value/5.75));
-            PWM2_LoadDutyValue(duty);
-            
-            ADC_StartConversion(0);
+            while(BusyXLCD());
+            WriteDataXLCD(enemigo);
         }
-        
     }
 ```
 
