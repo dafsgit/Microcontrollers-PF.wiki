@@ -23,6 +23,9 @@ Eventos que hacen que el microcontrolador PIC deje de realizar la tarea actual y
 ### _Transductores electroacústicos_
 Es un dispositivo que transforma la energía eléctrica en acústica, o al revés. Estos son conocidos por todos en 2 tipos, micrófonos y altavoces. Un tipo de altavoz es un buzzer (zumbador), el cuál al suministrar determinado voltaje produce un sonido a partir de un zumbido continuo o intermitente de un mismo tono.
 
+### _Timer0_
+Es un temporizador/contador ascendente de 8 bits con una amplia gama de aplicaciones en la práctica. Es muy conveniente en programas o subrutinas para generar pulsos de duración arbitraria, en medir tiempo o en contar los pulsos externos (eventos) casi sin limitaciones.
+
 # **Materiales**
  1) Protoboard: tablero con orificios conectados eléctricamente entre sí en el interior, sirve para el armado de circuitos debido a que se pueden conectar componentes eléctricos y cables.
 
